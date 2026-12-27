@@ -1,4 +1,27 @@
-async function sendToEmmy(message) {
+// ==================================
+// EMMY AI - MEMORIA PERMANENTE
+// ==================================
+
+const EMMY_MEMORY_KEY = "emmy_ai_history";
+
+function saveEmmyMemory(messages) {
+  localStorage.setItem(
+    EMMY_MEMORY_KEY,
+    JSON.stringify(messages)
+  );
+}
+
+function loadEmmyMemory() {
+  try {
+    return JSON.parse(
+      localStorage.getItem(EMMY_MEMORY_KEY)
+    ) || [];
+  } catch (error) {
+    return [];
+  }
+}
+
+let emmyMemory = loadEmmyMemory();async function sendToEmmy(message) {
   const response = await fetch(
     "http://127.0.0.1:8000/chat",
     {
