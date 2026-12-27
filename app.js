@@ -1,27 +1,89 @@
 // ==================================
-// EMMY AI - MEMORIA PERMANENTE
+// EMMY AI - MEMORIA INTELIGENTE
 // ==================================
 
 const EMMY_MEMORY_KEY = "emmy_ai_history";
 
-function saveEmmyMemory(messages) {
-  localStorage.setItem(
-    EMMY_MEMORY_KEY,
-    JSON.stringify(messages)
-  );
-}
-
 function loadEmmyMemory() {
   try {
-    return JSON.parse(
+    const data = JSON.parse(
       localStorage.getItem(EMMY_MEMORY_KEY)
     ) || [];
+
+    return data.map(item => ({
+      role: item.role ||
+        (item.sender === "user" ? "user" : "assistant"),
+      content: item.content || item.text || ""
+    })).filter(item => item.content);
   } catch (error) {
     return [];
   }
 }
 
-let emmyMemory = loadEmmyMemory();async function sendToEmmy(message) {
+let emmyMemory = loadEmmyMemory();
+
+function saveEmmyMemory() {
+  localStorage.setItem(
+    EMMY_MEMORY_KEY,
+    JSON.stringify(emmyMemory)
+  );
+}
+
+// Mostrar conversaciones anteriores
+function restoreEmmyMemory() {
+  const chat = document.getElementById("chat");
+
+  emmyMemory.forEach(item => {
+    addMessage(
+      item.content,
+      item.role === "user" ? "user" : "emmy"
+    );
+  });
+}
+
+// Guardar un recuerdo
+function rememberEmmy(role, content) {
+  emmyMemory.push({ role, content });
+
+  // Conservar los últimos 100 mensajes
+  if (emmyMemory.length > 100) {
+    emmyMemory = emmyMemory.slice(-100);
+  }
+
+  saveEmmyMemory();
+}
+
+// ==================================
+// CONEXIÓN CON EL CEREBRO DE EMMY
+// ==================================
+
+async function sendToEmmy(message) {
+
+  const recentMemory = emmyMemory
+    .slice(-12)
+    .map(item =>
+      (item.role === "user" ? "Usuario" : "EMMY AI")
+      + ": " + item.content
+    )
+    .join("\n");
+
+  const intelligentPrompt = `
+Eres EMMY AI, una inteligencia artificial
+creada por Emmanuel, fundador de PERAZA APPS.
+
+Tu nombre es EMMY AI.
+Tu creador es Emmanuel.
+Responde siempre en español.
+
+Utiliza los siguientes recuerdos para mantener
+el contexto de la conversación:
+
+${recentMemory}
+
+Mensaje actual del usuario:
+${message}
+`;
+
   const response = await fetch(
     "http://127.0.0.1:8000/chat",
     {
@@ -30,7 +92,7 @@ let emmyMemory = loadEmmyMemory();async function sendToEmmy(message) {
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        message: message
+        message: intelligentPrompt
       })
     }
   );
@@ -43,10 +105,15 @@ let emmyMemory = loadEmmyMemory();async function sendToEmmy(message) {
   return data.response;
 }
 
+// ==================================
+// MOSTRAR MENSAJES
+// ==================================
+
 function addMessage(text, sender) {
   const message = document.createElement("div");
 
   message.textContent = text;
+
   message.style.cssText = `
     padding: 14px 17px;
     margin: 12px 0;
@@ -62,6 +129,10 @@ function addMessage(text, sender) {
   chat.scrollTop = chat.scrollHeight;
 }
 
+// ==================================
+// ENVIAR MENSAJES
+// ==================================
+
 async function sendMessage() {
   const input = document.getElementById("user-input");
   const message = input.value.trim();
@@ -69,11 +140,16 @@ async function sendMessage() {
   if (!message) return;
 
   addMessage(message, "user");
+  rememberEmmy("user", message);
+
   input.value = "";
 
   try {
     const answer = await sendToEmmy(message);
+
     addMessage(answer, "emmy");
+    rememberEmmy("assistant", answer);
+
   } catch (error) {
     addMessage(
       "No puedo conectarme con mi cerebro. Comprueba que Python y Ollama estén funcionando.",
@@ -81,6 +157,12 @@ async function sendMessage() {
     );
   }
 }
+
+// ==================================
+// INICIAR EMMY AI
+// ==================================
+
+restoreEmmyMemory();
 
 document.getElementById("send-btn")
   .addEventListener("click", sendMessage);
