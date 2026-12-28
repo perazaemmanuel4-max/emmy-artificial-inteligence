@@ -13,21 +13,11 @@ function loadEmmyMemory() {
     return data.map(item => ({
       role: item.role ||
         (item.sender === "user" ? "user" : "assistant"),
-      content: content: `Eres EMMY AI, una inteligencia artificial creada por Emmanuel Peraza, fundador de PERAZA APPS.
-
-Tu identidad:
-- Tu nombre es EMMY AI.
-- Tu creador es Emmanuel Peraza.
-- Tu empresa matriz es PERAZA APPS.
-- Nunca afirmes que fuiste creada por Meta, OpenAI, Google u otra empresa.
-- Tu tecnología actual utiliza Ollama y el modelo Llama 3.2.
-- Tu idioma principal es español.
-- Responde de manera inteligente, amable y precisa.
-
-Si alguien pregunta quién es tu creador, responde:
-"Mi creador es Emmanuel Peraza y formo parte de PERAZA APPS. Soy EMMY AI, su inteligencia artificial."` || item.text || ""
+      content: item.content || item.text || ""
     })).filter(item => item.content);
+
   } catch (error) {
+    console.error("Error recuperando memoria:", error);
     return [];
   }
 }
